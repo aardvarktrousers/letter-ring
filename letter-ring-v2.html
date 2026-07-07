@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Letter Ring</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Letter Ring">
+<meta name="theme-color" content="#EFEAE0">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23EFEAE0'/%3E%3Ccircle cx='50' cy='18' r='7.5' fill='%2322262E'/%3E%3Ccircle cx='76' cy='31' r='7.5' fill='%2322262E'/%3E%3Ccircle cx='84' cy='58' r='7.5' fill='%2322262E'/%3E%3Ccircle cx='67' cy='80' r='7.5' fill='%2322262E'/%3E%3Ccircle cx='38' cy='83' r='7.5' fill='%2322262E'/%3E%3Ccircle cx='17' cy='62' r='7.5' fill='%2322262E'/%3E%3Ccircle cx='23' cy='33' r='7.5' fill='%2322262E'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#EFEAE0;
+    --ink:#22262E;
+    --tile:#FAF7F1;
+    --accent:#3B6E71;
+    --accent-soft:#DCE9E8;
+    --muted:#8B8578;
+    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    overscroll-behavior:none;
+  }
+  .app{
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:max(24px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  }
+  header{width:100%; max-width:420px; text-align:center; margin-top:6px;}
+  .eyebrow{
+    font:600 12px/1 var(--sans);
+    letter-spacing:.2em;
+    color:var(--muted);
+    margin-bottom:16px;
+  }
+  .input-row{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    justify-content:center;
+  }
+  #letters{
+    flex:1;
+    max-width:280px;
+    font:700 22px/1 var(--mono);
+    letter-spacing:.12em;
+    text-align:center;
+    color:var(--ink);
+    background:var(--tile);
+    border:1.5px solid var(--ink);
+    border-radius:12px;
+    padding:14px 10px;
+    outline:none;
+  }
+  #letters:focus{
+    box-shadow:0 0 0 3px var(--accent-soft);
+    border-color:var(--accent);
+  }
+  #letters::placeholder{color:var(--muted); letter-spacing:.1em;}
+  #blankBtn{
+    width:48px;
+    height:48px;
+    border-radius:12px;
+    border:1.5px dashed var(--ink);
+    background:var(--accent-soft);
+    color:var(--accent);
+    font:700 20px/1 var(--mono);
+    touch-action:manipulation;
+  }
+  #blankBtn:active{transform:scale(.94);}
+  .options-row{
+    margin-top:10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+  }
+  .count{
+    font:500 13px/1 var(--sans);
+    color:var(--muted);
+  }
+  .switch{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font:500 13px/1 var(--sans);
+    color:var(--muted);
+    touch-action:manipulation;
+  }
+  .switch input{
+    position:absolute;
+    opacity:0;
+    width:1px; height:1px;
+  }
+  .switch-track{
+    position:relative;
+    width:38px;
+    height:22px;
+    border-radius:11px;
+    background:var(--tile);
+    border:1.5px solid var(--ink);
+    transition:background .2s ease;
+    flex:none;
+  }
+  .switch-thumb{
+    position:absolute;
+    top:2px; left:2px;
+    width:15px; height:15px;
+    border-radius:50%;
+    background:var(--ink);
+    transition:transform .2s ease;
+  }
+  .switch input:checked + .switch-track{
+    background:var(--accent-soft);
+  }
+  .switch input:checked + .switch-track .switch-thumb{
+    transform:translateX(16px);
+    background:var(--accent);
+  }
+  .switch input:focus-visible + .switch-track{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+  main{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+  }
+  .ring{
+    position:relative;
+    width:clamp(240px, 78vw, 340px);
+    aspect-ratio:1;
+  }
+  .tiles{position:absolute; inset:0;}
+  .tile{
+    position:absolute;
+    top:50%; left:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--tile);
+    border:1.5px solid var(--ink);
+    border-radius:10px;
+    font-family:var(--mono);
+    font-weight:700;
+    box-shadow:0 2px 0 rgba(34,38,46,.18);
+    will-change:transform;
+    transition:none;
+  }
+  .tile.blank{
+    border-style:dashed;
+    background:var(--accent-soft);
+    color:var(--accent);
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .tile{
+      transition:transform .6s cubic-bezier(.22,1,.36,1),
+                 width .3s ease, height .3s ease, font-size .3s ease;
+    }
+  }
+  .hub{
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:32%;
+    aspect-ratio:1;
+    border-radius:50%;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    font:600 11px/1 var(--sans);
+    letter-spacing:.08em;
+    touch-action:manipulation;
+  }
+  .hub:active{transform:translate(-50%,-50%) scale(.94);}
+  .hub[hidden]{display:none;}
+  .hub svg{width:22px; height:22px;}
+  .hint{
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:70%;
+    text-align:center;
+    color:var(--muted);
+    font:14px/1.5 var(--sans);
+  }
+  .hint[hidden]{display:none;}
+  footer{margin-top:8px; margin-bottom:4px;}
+  .clear{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font:500 14px/1 var(--sans);
+    text-decoration:underline;
+    padding:10px;
+    touch-action:manipulation;
+  }
+  button:focus-visible, input:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="eyebrow">LETTER RING</div>
+      <div class="input-row">
+        <input id="letters" type="text" inputmode="text" autocapitalize="characters"
+               autocomplete="off" autocorrect="off" spellcheck="false"
+               placeholder="TYPE LETTERS" aria-label="Enter letters">
+        <button id="blankBtn" type="button" aria-label="Add a blank tile">?</button>
+      </div>
+      <div class="options-row">
+        <div class="count"><span id="count">0</span>/15</div>
+        <label class="switch">
+          <input type="checkbox" id="caseToggle">
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          lowercase
+        </label>
+      </div>
+    </header>
+
+    <main>
+      <div class="ring">
+        <div class="tiles" id="tiles"></div>
+        <button id="hub" class="hub" hidden aria-label="Shuffle letters">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span>Shuffle</span>
+        </button>
+        <div class="hint" id="hint">Type letters above to fill the ring</div>
+      </div>
+    </main>
+
+    <footer>
+      <button id="clearBtn" class="clear" type="button">Clear</button>
+    </footer>
+  </div>
+
+<script>
+(function(){
+  const MAX = 15;
+  const input = document.getElementById('letters');
+  const blankBtn = document.getElementById('blankBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const tilesEl = document.getElementById('tiles');
+  const hub = document.getElementById('hub');
+  const hint = document.getElementById('hint');
+  const countEl = document.getElementById('count');
+  const caseToggle = document.getElementById('caseToggle');
+
+  let chars = [];   // [{char, blank}]
+  let order = [];   // permutation of indices into chars/tiles
+  let tiles = [];   // DOM elements, index = original char index
+  let lowerCase = false;
+
+  function dispChar(c){
+    if (c.blank) return '?';
+    return lowerCase ? c.char.toLowerCase() : c.char;
+  }
+
+  function sanitize(raw){
+    const out = [];
+    for (const ch of raw.toUpperCase()){
+      if (out.length === MAX) break;
+      if (ch === '?') out.push('?');
+      else if (/[A-Z]/.test(ch)) out.push(ch);
+    }
+    return out;
+  }
+
+  function setFromInput(){
+    const clean = sanitize(input.value);
+    input.value = clean.map(c => c === '?' ? '?' : (lowerCase ? c.toLowerCase() : c)).join('');
+    chars = clean.map(c => ({char:c, blank:c==='?'}));
+    order = chars.map((_,i)=>i);
+    countEl.textContent = chars.length;
+    buildTiles();
+    layout();
+  }
+
+  function buildTiles(){
+    tilesEl.innerHTML = '';
+    tiles = chars.map(c=>{
+      const el = document.createElement('div');
+      el.className = 'tile' + (c.blank ? ' blank' : '');
+      el.textContent = dispChar(c);
+      tilesEl.appendChild(el);
+      return el;
+    });
+    hub.hidden = chars.length < 2;
+    hint.hidden = chars.length > 0;
+  }
+
+  function tileSize(n){
+    const size = tilesEl.clientWidth || 280;
+    const chord = 2 * (size/2 - 4) * Math.sin(Math.PI / Math.max(n,1));
+    return Math.max(26, Math.min(58, chord * 0.86));
+  }
+
+  function layout(){
+    const n = chars.length;
+    if (n === 0) return;
+    const size = tilesEl.clientWidth;
+    const ts = tileSize(n);
+    const R = size/2 - ts/2 - 6;
+    order.forEach((origIdx, slot)=>{
+      const angle = (360/n) * slot - 90;
+      const el = tiles[origIdx];
+      el.style.width = el.style.height = ts + 'px';
+      el.style.fontSize = Math.max(14, ts*0.42) + 'px';
+      el.style.transform =
+        `translate(-50%,-50%) rotate(${angle}deg) translate(${R}px) rotate(${-angle}deg)`;
+    });
+  }
+
+  function shuffle(){
+    for (let i = order.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    layout();
+    input.value = order.map(origIdx => dispChar(chars[origIdx])).join('');
+  }
+
+  input.addEventListener('input', setFromInput);
+  blankBtn.addEventListener('click', ()=>{
+    if (chars.length >= MAX) return;
+    input.value += '?';
+    setFromInput();
+    input.focus();
+  });
+  clearBtn.addEventListener('click', ()=>{
+    input.value = '';
+    setFromInput();
+    input.focus();
+  });
+  hub.addEventListener('click', shuffle);
+  window.addEventListener('resize', layout);
+  caseToggle.addEventListener('change', ()=>{
+    lowerCase = caseToggle.checked;
+    tiles.forEach((el, i)=>{ el.textContent = dispChar(chars[i]); });
+    input.value = Array.from(input.value)
+      .map(ch => ch === '?' ? '?' : (lowerCase ? ch.toLowerCase() : ch.toUpperCase()))
+      .join('');
+  });
+
+  setFromInput();
+})();
+</script>
+</body>
+</html>
